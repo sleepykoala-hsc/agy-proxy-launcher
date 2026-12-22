@@ -126,7 +126,7 @@ Antigravity ──▶ 127.0.0.1:10909（本地网关，字节计数）──▶ 
 
 1. **网关**（`internal/gateway`）：监听 loopback，单端口同时支持 HTTP `CONNECT` 与非 `CONNECT` 转发、SOCKS5。因为 Antigravity 的流量全部经过它，所以流量面板就是该进程的真实 TCP 流量，无需系统级抓包或管理员权限。回环目标直连，拒绝把自己代理成自己。
 2. **探针**（`internal/monitor`）：复用同一 `Dialer` 但绕开网关，因此不会污染 Antigravity 的流量计数。延迟/成功率和 Google API 走真实链路测量，出口节点每 5 分钟查询一次以避免触发地理接口限流。
-3. **启动器**（`internal/launcher`）：自动定位安装位置（Windows `%LOCALAPPDATA%\Programs\Antigravity`，macOS `/Applications/Antigravity.app`），以 `--proxy-server` 加 `HTTP(S)_PROXY`/`NO_PROXY` 环境变量启动，子进程独立进程组，不随网关退出而被信号误伤。
+3. **启动器**（`internal/launcher`）：自动定位安装位置（Windows `%LOCALAPPDATA%\Programs\Antigravity`，macOS `/Applications/Antigravity.app`），以 `--proxy-server` 加 `HTTP(S)_PROXY`/`NO_PROXY` 环境变量启动，子进程独立进程组，不随网关退出而被信号误伤。启动参数还包含 `--remote-debugging-port=0`：由 Chromium 挑一个空闲端口写入用户数据目录的 `DevToolsActivePort`，插件可据此通过 CDP 附着（想固定端口就在 `extraArgs` 里写 `--remote-debugging-port=9222`，会覆盖默认值）。
 
 ## 注意事项
 

@@ -94,11 +94,7 @@ func (a *App) Start(proxyURL string, extra []string) error {
 		return errors.New("未找到 Antigravity 可执行文件")
 	}
 
-	args := []string{"--proxy-server=" + proxyURL}
-	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
-		args = append(args, "--proxy-bypass-list=localhost;127.0.0.1;[::1]")
-	}
-	args = append(args, extra...)
+	args := buildArgs(proxyURL, extra)
 
 	cmd := exec.Command(path, args...)
 	cmd.Dir = filepath.Dir(path)
@@ -221,6 +217,31 @@ func withEnv(base []string, overrides map[string]string) []string {
 		out = append(out, k+"="+v)
 	}
 	return out
+}
+
+// buildArgs assembles the Chromium switches Antigravity is started with.
+// Caller supplied args come last so they can override a default.
+func buildArgs(proxyURL string, extra []string) []string {
+	args := []string{"--proxy-server=" + proxyURL}
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		args = append(args, "--proxy-bypass-list=localhost;127.0.0.1;[::1]")
+	}
+	// 0 lets Chromium pick a free port and publish it in DevToolsActivePort
+	// next to the user data dir, which is how plugins attach over CDP.
+	if !hasFlag(extra, "--remote-debugging-port") {
+		args = append(args, "--remote-debugging-port=0")
+	}
+	return append(args, extra...)
+}
+
+// hasFlag reports whether args already sets name, with or without a value.
+func hasFlag(args []string, name string) bool {
+	for _, a := range args {
+		if a == name || strings.HasPrefix(a, name+"=") {
+			return true
+		}
+	}
+	return false
 }
 
 // Discover resolves the Antigravity executable, honouring an explicit path.
